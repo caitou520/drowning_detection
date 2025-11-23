@@ -33,38 +33,6 @@ drowning_detection/
 └── README.md 				# 项目说明
 ```
 
-## 🔧 环境与资源适配
-
-### 1. 云侧开发（ModelArts）
-
-- 依赖安装
-
-- bash
-
-  ```bash
-  # 安装MindSpore 2.7.0
-  pip install https://ms-release.obs.cn-north-4.myhuaweicloud.com/2.6.0/MindSpore/unified/x86_64/mindspore-2.6.0-cp39-cp39-linux_x86_64.whl  
-  ```
-
-- **资源利用**：使用华为提供的 8 卡算力资源（代金券购买），支持分布式训练加速
-
-### 2. 端侧部署（香橙派开发板）
-
-- **硬件要求**：香橙派（Orange Pi），16GB 内存
-
-- 依赖配置
-
-  bash
-
-  ```bash
-  # 安装CANN工具包
-  wget https://www.hiascend.com/zh/developer/download/community?module=cann  
-  # 安装端侧MindSpore Lite  
-  pip install mindspore-lite  
-  ```
-
-  
-
 ## 🚀 快速开始
 
 ### 1. 打开服务器
@@ -95,11 +63,11 @@ drowning_detection/
 
 ## 📄 参赛相关
 
-- **开源地址**：[Gitee 仓库链接]
+- **开源地址**：https://gitee.com/caitouGG/drowning_detection.git
 - **框架版本**：基于 MindSpore 2.7.0 开发
 
 ## 📞 联系方式
 
-项目维护：梧院ICT创新队
+项目队伍：梧院ICT创新队
 
 邮箱：3265897095@qq.com
