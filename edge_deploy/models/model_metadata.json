@@ -1,0 +1,26 @@
+{
+  "model_name": "drowning_detector_lite",
+  "framework": "MindSpore Lite",
+  "version": "1.0",
+  "input_info": [
+    {
+      "name": "image",
+      "shape": [1, 128, 128],  // [batch_size, height, width]（灰度图单通道）
+      "dtype": "float32",
+      "mean": [0.5],           // 预处理均值
+      "std": [0.5]             // 预处理标准差
+    }
+  ],
+  "output_info": [
+    {
+      "name": "prob",
+      "shape": [1, 3],         // [batch_size, num_classes]
+      "dtype": "float32",
+      "classes": ["正常", "预警", "高风险"]
+    }
+  ],
+  "optimization": {
+    "quantization": "int8",   // 量化类型（轻量化优化）
+    "input_normalized": true  // 输入已归一化
+  }
+}

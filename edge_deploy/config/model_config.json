@@ -1,0 +1,9 @@
+{
+  "input_size": [128, 128],  // 模型输入尺寸（高x宽）
+  "batch_size": 1,  // 端侧推理批次大小（固定为1）
+  "precision_mode": "fp16",  // 推理精度（fp16/fp32，fp16更轻量）
+  "use_npu": false,  // 是否使用昇腾NPU（香橙派无内置NPU时设为false）
+  "warmup": true,  // 是否预热模型（加速首帧推理）
+  "class_names": ["正常", "预警", "高风险"],
+  "class_weights": [0.2, 0.3, 0.5]  // 类别权重（高风险权重更高）
+}

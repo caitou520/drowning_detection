@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>溺水检测系统界面</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .upload-area {
+            border: 2px dashed #3498db;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .upload-area:hover {
+            background-color: #ecf0f1;
+            border-color: #2980b9;
+        }
+        .upload-area.dragover {
+            background-color: #d6eaf8;
+            border-color: #1abc9c;
+        }
+        .btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+            transition: background 0.3s;
+        }
+        .btn:hover {
+            background: #2980b9;
+        }
+        .btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+        .btn.danger {
+            background: #e74c3c;
+        }
+        .btn.danger:hover {
+            background: #c0392b;
+        }
+        .btn.success {
+            background: #27ae60;
+        }
+        .btn.success:hover {
+            background: #229954;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+        .result.high-risk {
+            background: #ffebee;
+            border: 2px solid #e74c3c;
+            color: #c0392b;
+        }
+        .result.medium-risk {
+            background: #fff3e0;
+            border: 2px solid #f39c12;
+            color: #e67e22;
+        }
+        .result.low-risk {
+            background: #e8f5e8;
+            border: 2px solid #27ae60;
+            color: #229954;
+        }
+        .progress {
+            width: 100%;
+            height: 20px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            margin: 10px 0;
+            overflow: hidden;
+            display: none;
+        }
+        .progress-bar {
+            height: 100%;
+            background: #3498db;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .preview {
+            max-width: 300px;
+            max-height: 300px;
+            margin: 10px 0;
+            display: none;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            text-align: center;
+        }
+        .status.connected {
+            background: #d5f4e6;
+            color: #27ae60;
+        }
+        .status.disconnected {
+            background: #fadbd8;
+            color: #e74c3c;
+        }
+        .metrics-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        .metrics-table th, .metrics-table td {
+            border: 1px solid #ddd;
+            padding: 8px 12px;
+            text-align: left;
+        }
+        .metrics-table th {
+            background-color: rgba(0,0,0,0.05);
+        }
+        .timestamp-list {
+            margin: 10px 0;
+            padding-left: 20px;
+            columns: 2;
+        }
+        .timestamp-list li {
+            margin: 3px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>溺水检测系统界面</h1>
+        
+        <div class="status" id="apiStatus">检查API连接...</div>
+        
+        <div class="upload-area" id="uploadArea">
+            <h3>📁 拖放文件到这里或点击选择</h3>
+            <p>支持格式: JPG, PNG, GIF, MP4, AVI, MOV</p>
+            <p>最大文件大小: 16MB</p>
+            <input type="file" id="fileInput" accept="image/*,video/*" style="display: none;">
+            <button class="btn" onclick="document.getElementById('fileInput').click()">
+                选择文件
+            </button>
+        </div>
+        
+        <div id="fileInfo" style="display: none; margin: 15px 0;">
+            <strong>已选择文件: </strong><span id="fileName"></span>
+            <button class="btn danger" onclick="clearFile()" style="margin-left: 10px;">清除</button>
+        </div>
+        
+        <div class="progress" id="uploadProgress">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        
+        <div style="text-align: center;">
+            <button class="btn success" id="detectBtn" onclick="startDetection()" disabled>
+                开始检测
+            </button>
+            <button class="btn" onclick="checkServiceStatus()">
+                检查服务状态
+            </button>
+        </div>
+        
+        <div class="result" id="resultContainer">
+            <h3>检测结果</h3>
+            <div id="resultContent"></div>
+        </div>
+        
+        <div id="previewContainer" style="text-align: center; margin: 20px 0;">
+            <img id="imagePreview" class="preview" alt="图片预览">
+            <video id="videoPreview" class="preview" controls style="display: none;"></video>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        let currentFile = null;
+
+        // 检查API连接状态
+        async function checkServiceStatus() {
+            const statusEl = document.getElementById('apiStatus');
+            try {
+                const response = await fetch(API_BASE);
+                const data = await response.json();
+                statusEl.textContent = `✅ API服务运行正常 - ${data.message}`;
+                statusEl.className = 'status connected';
+            } catch (error) {
+                statusEl.textContent = '❌ API服务连接失败';
+                statusEl.className = 'status disconnected';
+            }
+        }
+
+        // 初始化文件拖放功能
+        function initializeDragDrop() {
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            
+            uploadArea.addEventListener('click', () => fileInput.click());
+            
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFileSelect(files[0]);
+                }
+            });
+            
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFileSelect(e.target.files[0]);
+                }
+            });
+        }
+
+        // 处理文件选择
+        function handleFileSelect(file) {
+            if (!file) return;
+            
+            // 验证文件类型和大小
+            const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'video/mp4', 'video/avi', 'video/quicktime'];
+            if (!validTypes.includes(file.type)) {
+                alert('不支持的文件类型！');
+                return;
+            }
+            
+            if (file.size > 16 * 1024 * 1024) {
+                alert('文件大小超过16MB限制！');
+                return;
+            }
+            
+            currentFile = file;
+            
+            // 显示文件信息
+            document.getElementById('fileName').textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(2)}MB)`;
+            document.getElementById('fileInfo').style.display = 'block';
+            document.getElementById('detectBtn').disabled = false;
+            
+            // 显示预览
+            showPreview(file);
+        }
+
+        // 显示文件预览
+        function showPreview(file) {
+            const imagePreview = document.getElementById('imagePreview');
+            const videoPreview = document.getElementById('videoPreview');
+            const previewContainer = document.getElementById('previewContainer');
+            
+            // 隐藏所有预览
+            imagePreview.style.display = 'none';
+            videoPreview.style.display = 'none';
+            
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            } else if (file.type.startsWith('video/')) {
+                videoPreview.src = URL.createObjectURL(file);
+                videoPreview.style.display = 'block';
+            }
+            
+            previewContainer.style.display = 'block';
+        }
+
+        // 清除文件
+        function clearFile() {
+            currentFile = null;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('fileInfo').style.display = 'none';
+            document.getElementById('detectBtn').disabled = true;
+            document.getElementById('previewContainer').style.display = 'none';
+            document.getElementById('resultContainer').style.display = 'none';
+        }
+
+        // 开始检测
+        async function startDetection() {
+            if (!currentFile) return;
+            
+            const detectBtn = document.getElementById('detectBtn');
+            const progress = document.getElementById('uploadProgress');
+            const progressBar = document.getElementById('progressBar');
+            const resultContainer = document.getElementById('resultContainer');
+            const resultContent = document.getElementById('resultContent');
+            
+            // 重置状态
+            detectBtn.disabled = true;
+            detectBtn.textContent = '检测中...';
+            progress.style.display = 'block';
+            progressBar.style.width = '0%';
+            resultContainer.style.display = 'none';
+            
+            try {
+                // 上传进度
+                for (let i = 0; i <= 100; i += 10) {
+                    progressBar.style.width = i + '%';
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                
+                // 创建FormData
+                const formData = new FormData();
+                formData.append('file', currentFile);
+                
+                // 发送请求
+                const response = await fetch(`${API_BASE}/detect`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                // 显示结果
+                displayResult(result);
+                
+            } catch (error) {
+                resultContent.innerHTML = `
+                    <div style="color: #e74c3c;">
+                        <h4>❌ 检测失败</h4>
+                        <p>错误信息: ${error.message}</p>
+                    </div>
+                `;
+                resultContainer.className = 'result high-risk';
+                resultContainer.style.display = 'block';
+            } finally {
+                detectBtn.disabled = false;
+                detectBtn.textContent = '开始检测';
+                progress.style.display = 'none';
+            }
+        }
+
+        // 显示检测结果
+        function displayResult(result) {
+            const resultContainer = document.getElementById('resultContainer');
+            const resultContent = document.getElementById('resultContent');
+            
+            let riskClass = 'low-risk';
+            let riskIcon = '✅';
+            
+            if (result.risk_level === '高风险') {
+                riskClass = 'high-risk';
+                riskIcon = '🚨';
+            } else if (result.risk_level === '中风险') {
+                riskClass = 'medium-risk';
+                riskIcon = '⚠️';
+            }
+            
+            let resultHTML = `
+                <div style="text-align: center;">
+                    <h2>${riskIcon} ${result.risk_level}</h2>
+                    <p><strong>检测时间: </strong>${new Date().toLocaleString()}</p>
+                    <p><strong>置信度: </strong>${(result.confidence * 100).toFixed(1)}%</p>
+                    <p><strong>检测模式: </strong>${result.detection_mode || 'AI检测'}</p>
+                    <p><strong>处理耗时: </strong>${result.processing_time || 0}秒</p>
+                    <p><strong>警告信息: </strong>${result.warning || '无'}</p>
+                    <p><strong>文件类型: </strong>${result.file_type || '未知'}</p>
+            `;
+            
+            // 视频特有的详细指标
+            if (result.file_type === 'video') {
+                resultHTML += `
+                    <div style="margin-top: 15px; background: rgba(0,0,0,0.05); padding: 10px; border-radius: 5px;">
+                        <h4>📊 视频分析指标</h4>
+                        <table class="metrics-table">
+                            <tr>
+                                <th>指标</th>
+                                <th>数值</th>
+                            </tr>
+                            <tr>
+                                <td>总帧数</td>
+                                <td>${result.total_frames || 0} 帧 (${result.video_duration || 0}秒 @ ${result.fps || 30}fps)</td>
+                            </tr>
+                            <tr>
+                                <td>分析帧数</td>
+                                <td>${result.analyzed_frames || 0} 帧</td>
+                            </tr>
+                            <tr>
+                                <td>高风险帧占比</td>
+                                <td>${result.risk_frame_ratio || '0%'}</td>
+                            </tr>
+                            <tr>
+                                <td>连续高风险帧数</td>
+                                <td>${result.consecutive_high_risk || 0} 帧 (约 ${(result.consecutive_high_risk / (result.fps || 30)).toFixed(1)}秒)</td>
+                            </tr>
+                        </table>
+                    </div>
+                `;
+                
+                // 高风险帧时间点列表
+                if (result.risk_frame_timestamps && result.risk_frame_timestamps.length > 0) {
+                    resultHTML += `
+                        <div style="margin-top: 15px;">
+                            <h4>⏱️ 高风险帧时间点</h4>
+                            <ul class="timestamp-list">
+                                ${result.risk_frame_timestamps.map(ts => `<li>${ts}s</li>`).join('')}
+                            </ul>
+                        </div>
+                    `;
+                }
+            }
+            
+            // 风险细节描述
+            if (result.risk_details && result.risk_details.length > 0) {
+                resultHTML += `
+                    <div style="margin-top: 15px; background: rgba(0,0,0,0.03); padding: 10px; border-radius: 5px;">
+                        <h4>🔍 风险细节</h4>
+                        <ul>
+                            ${result.risk_details.map(detail => `<li>${detail}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+            
+            resultHTML += `</div>`;
+            
+            resultContent.innerHTML = resultHTML;
+            resultContainer.className = `result ${riskClass}`;
+            resultContainer.style.display = 'block';
+        }
+
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeDragDrop();
+            checkServiceStatus();
+        });
+    </script>
+</body>
+</html>

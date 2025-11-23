@@ -1,0 +1,40 @@
+{
+  "dataset_name": "DrowningDetectionDataset",
+  "created_date": "2025-10-24T22:56:10.862976",
+  "classes": {
+    "0": "normal",
+    "1": "warning",
+    "2": "high_risk"
+  },
+  "statistics": {
+    "train": {
+      "normal": 331,
+      "warning": 331,
+      "high_risk": 329
+    },
+    "val": {
+      "normal": 190,
+      "warning": 192,
+      "high_risk": 201
+    },
+    "test": {
+      "normal": 112,
+      "warning": 120,
+      "high_risk": 118
+    }
+  },
+  "splits": {
+    "train": {
+      "ratio": 0.7,
+      "purpose": "模型训练"
+    },
+    "val": {
+      "ratio": 0.2,
+      "purpose": "超参数调优"
+    },
+    "test": {
+      "ratio": 0.1,
+      "purpose": "最终评估"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "camera_id": 0,  // 摄像头ID（0为默认摄像头，1为外接USB摄像头）
+  "video_width": 640,  // 摄像头输出宽度
+  "video_height": 480, // 摄像头输出高度
+  "fps": 15,  // 检测帧率（平衡性能与实时性）
+  "alert_threshold": 0.75,  // 高风险报警置信度阈值
+  "inference_threads": 2,  // 推理线程数（香橙派建议2-4）
+  "save_alert_frames": true,  // 是否保存报警帧
+  "alert_save_path": "./alert_frames/"  // 报警帧保存路径
+}
